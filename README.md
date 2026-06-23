@@ -14,18 +14,20 @@ API Forge is a **lightweight API testing tool** designed for developers who want
 
 ## ✨ Features
 
-* 🔹 Supports HTTP Methods
+* 🔹 Supports HTTP Methods  
   `GET • POST • PUT • DELETE • PATCH`
 
-* 🔹 Custom Headers Support
+* 🔹 Custom Headers Support via Dynamic Key-Value Tuples
 
-* 🔹 Raw JSON Request Body
+* 🔹 Raw JSON Request Body Processing for Payloads
 
-* 🔹 Instant Response Handling
+* 🔹 Instant Response Handling with Terminal Interface
 
-* 🔹 Request History Logging
+* 🔹 Asynchronous Request History Logging
 
-* 🔹 Sorted History (Latest First)
+* 🔹 Highly Organized, Chronologically Sorted History (Latest First)
+
+* 🔹 Built-in cURL Command Import Parser
 
 ---
 
@@ -33,169 +35,133 @@ API Forge is a **lightweight API testing tool** designed for developers who want
 
 ### 🔹 Sending Requests
 
-* Enter URL
-* Choose method
-* Add headers & body
-* Send request instantly
+* Enter destination URL matrix
+* Choose preferred HTTP method
+* Add custom headers & payload bodies
+* Send request instantly via backend proxy
 
 ---
 
 ### 🔹 Viewing History
 
-* Stores request + response
-* Tracks status codes
-* Sorted by latest
+* Non-blocking background thread stores request + response
+* Tracks response status codes instantly
+* Sorted dynamically by latest timestamp first
 
 ---
 
 ## 🏗️ Architecture Overview
 
 ```
-Controller → Service → Repository → Database
-        ↓
-     HTTP Client → External APIs
+Controller → Service Layer → Repository → Database
+↓
+HTTP Client → External Target APIs
 ```
 
 ---
 
 ## ⚙️ Core Components
 
-### 🔹 DTO Layer (`ApiRequest`)
+### 🔹 DTO Layer (`ApiRequest`, `ErrorResponse`)
 
-Handles incoming API request data.
+Handles incoming API request structures and standardizes system error outputs.
 
 **Key Decisions:**
 
-* `method` as String → simple but not type-safe
-* `body` as raw JSON → flexible but unvalidated
-* headers optional → applied only if provided
+* Process `url` and `method` parameters seamlessly via mapping layers.
+* Custom `ErrorResponse` payload captures high-precision timestamp fields automatically on execution failure.
+* Formats incoming user configurations into structured data blocks.
 
 ---
 
 ### 🔹 Entity Layer (`RequestHistory`)
 
-Stores request-response lifecycle.
+Stores the complete request-response tracking lifecycle inside the persistent database.
 
 **Key Decisions:**
 
-* Separate from DTO → avoids tight coupling
-* Raw JSON stored as TEXT → flexible but not query-friendly
-* Timestamp set in service → simple but risk-prone
+* Cleanly separated from DTO layers to completely avoid tight architectural coupling.
+* Captures and persists text fields, HTTP verbs, and network response metrics.
+* Chronologically tracked to feed the history dashboard interface.
 
 ---
 
-### 🔹 Service Layer (`ProxyService`)
+### 🔹 Service Layer (`ProxyService`, `HistoryService`)
 
 The **engine of API Forge**.
 
 **Responsibilities:**
 
-* Build HTTP requests
-* Execute API calls
-* Save request history
+* Build native HTTP requests seamlessly.
+* Execute external target API calls via native `java.net.http.HttpClient`.
+* Save transactional logging arrays to database records.
 
 **Design Choices:**
 
-* Uses Java `HttpClient` → lightweight, dependency-free
-* Switch-case for methods → simple but not extensible
-* Generic exception handling → minimal but improvable
+* Utilizes built-in Java `HttpClient` → completely lightweight and dependency-free.
+* Decoupled into `HistoryService` using `@Async` execution tags to handle database saves without blocking UI latency.
+* Advanced fallback mechanics to stream data efficiently.
 
 ---
 
-### 🔹 Controller Layer (`ProxyController`)
+### 🔹 Controller Layer (`ProxyController`, `GlobalExceptionHandler`)
 
-Exposes API endpoints.
+Exposes API endpoints and manages global application security nets.
 
-```
-POST   /api/request   → Send API request  
-GET    /api/history   → Fetch request history  
-```
+POST   /api/send      → Forward and route targeted client proxy requests
 
-**Current Trade-offs:**
+GET    /api/history   → Fetch chronologically sorted backend history logs
 
-* Returns entity directly → tightly coupled
-* Uses repository directly → skips service layer
+
+**Key Decisions:**
+
+* Adheres to a strict **Controller ➔ Service ➔ Repository** tiered design pattern.
+* `@RestControllerAdvice` safety net interceptor captures raw exceptions globally, eliminating messy try-catch code lines inside endpoints.
 
 ---
 
 ## 🔐 CORS Configuration
 
-Currently:
+Currently configured:
 
 ```java
 @CrossOrigin
+Allows all origins to simplify local background communication during testing phases.
+
 ```
 
-* Allows all origins (for development)
+## ⚠️ Production Concern:
 
-⚠️ **Production Concern:**
+* Origin layers must be restricted strictly to trusted domains prior to main environment deployment.
 
-* Should be restricted to trusted domains only
+📊 Current Scope
+API Forge is currently optimized as a:
 
----
+✅ High-performance API Testing Core Tool
 
-## 📊 Current Scope
+✅ Non-blocking Request-Response Logger
 
-API Forge is currently:
-
-* ✅ API Testing Tool
-* ✅ Request-Response Logger
-
-❌ Not a full audit system (yet)
-
----
-
-## 🔮 Future Improvements
-
-* 🚧 Enum-based HTTP methods
-* 🚧 Global Exception Handling
-* 🚧 Response DTO layer
-* 🚧 Pagination & Filtering
-* 🚧 Authentication system
-* 🚧 Audit logging (user + tracing)
-* 🚧 Multi-format support (form-data, XML)
-* 🚧 Service refactoring:
-
-  * Request Builder
-  * Execution Service
-  * History Service
-
----
-
-## ⚙️ Tech Stack
-
-* **Backend:** Java, Spring Boot
-* **Database:** PostgreSQL
-* **HTTP Client:** Java HttpClient
-
----
+❌ Not a multi-tenant enterprise suite
 
 ## 💡 Design Philosophy
+“Keep it simple until complexity is justified.”
 
-> “Keep it simple until complexity is justified.”
+### API Forge prioritizes:
 
-API Forge prioritizes:
+⚡ Speed over unnecessary abstraction layers
 
-* ⚡ Speed over abstraction
-* 🧩 Simplicity over over-engineering
-* 🛠 Practicality over completeness
+🧩 Practicality over structural over-engineering
 
----
+🛠 Lightweight performance over configuration bloat
 
 ## 📌 Final Thoughts
-
-API Forge is not trying to compete with full-scale tools.
+API Forge is not trying to compete with full-scale enterprise tools.
 
 It’s built to be:
 
-> 🚀 Fast to use
-> 🧠 Easy to understand
-> 🔧 Ready to evolve
+🚀 Fast to use
+🧠 Easy to understand
+🔧 Ready to evolve
 
----
-
-## ⭐ If you like this project
-
-Give it a ⭐ and feel free to contribute!
-
----
+⭐ If you like this project
+Give it a ⭐ and feel free to contribute to the platform repository!
