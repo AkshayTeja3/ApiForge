@@ -2,10 +2,9 @@ package com.akshay.apiforge.controller;
 
 import com.akshay.apiforge.dto.ApiRequest;
 import com.akshay.apiforge.entity.RequestHistory;
-import com.akshay.apiforge.repository.RequestHistoryRepository;
+import com.akshay.apiforge.service.HistoryService;
 import com.akshay.apiforge.service.ProxyService;
-
-import org.springframework.data.domain.Sort;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -16,21 +15,22 @@ import java.util.List;
 public class ProxyController {
 
     private final ProxyService proxyService;
-    private final RequestHistoryRepository repository;
+    private final HistoryService historyService; // 🚀 Swap out repository for our service layer
 
-    public ProxyController(ProxyService proxyService,
-                           RequestHistoryRepository repository) {
+    public ProxyController(ProxyService proxyService, HistoryService historyService) {
         this.proxyService = proxyService;
-        this.repository = repository;
+        this.historyService = historyService;
     }
 
-    @PostMapping("/request")
-    public String sendRequest(@RequestBody ApiRequest request) throws Exception {
-        return proxyService.sendRequest(request);
+    @PostMapping("/send")
+    public ResponseEntity<String> sendRequest(@RequestBody ApiRequest request) throws Exception {
+        String result = proxyService.sendRequest(request);
+        return ResponseEntity.ok(result);
     }
 
     @GetMapping("/history")
     public List<RequestHistory> getHistory() {
-        return repository.findAll(Sort.by(Sort.Direction.DESC, "timestamp"));
+        // 🚀 Clean separation of concerns!
+        return historyService.getAllHistorySortedByTimestamp();
     }
 }
